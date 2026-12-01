@@ -1,0 +1,44 @@
+name: SwordNex EduOS V4 CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Shared Packages
+        run: pnpm --filter "./packages/**" run build
+
+      - name: Validate Prisma Schema
+        run: pnpm --filter @swordnex/api exec prisma validate --schema=prisma/schema.prisma
+
+      - name: Lint Backend API
+        run: pnpm --filter @swordnex/api run lint
+
+      - name: Run Backend Unit Tests
+        run: pnpm --filter @swordnex/api run test
+
+      - name: Build Backend API
+        run: pnpm --filter @swordnex/api run build
+
+      - name: Run Frontend Component Tests & Production Build
+        run: pnpm --filter @swordnex/web run test && pnpm --filter @swordnex/web run build
+
+      - name: Dependency Vulnerability Audit
+        run: pnpm audit --audit-level=high || true

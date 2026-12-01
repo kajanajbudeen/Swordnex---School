@@ -1,0 +1,4141 @@
+
+window.onload = function() {
+  // Build a system
+  let url = window.location.search.match(/url=([^&]+)/);
+  if (url && url.length > 1) {
+    url = decodeURIComponent(url[1]);
+  } else {
+    url = window.location.origin;
+  }
+  let options = {
+  "swaggerDoc": {
+    "openapi": "3.0.0",
+    "paths": {
+      "/api/v1/health": {
+        "get": {
+          "operationId": "HealthController_checkHealth",
+          "summary": "System Health Check",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": "Application, Database, Redis & WebSocket status"
+            }
+          },
+          "tags": [
+            "Health"
+          ]
+        }
+      },
+      "/api/v1/auth/login": {
+        "post": {
+          "operationId": "AuthController_login",
+          "summary": "Login user and issue rotating JWT pair (with MFA challenge if enabled)",
+          "parameters": [],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginDto"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Authenticated"
+            }
+          },
+          "tags": [
+            "Authentication"
+          ]
+        }
+      },
+      "/api/v1/auth/refresh": {
+        "post": {
+          "operationId": "AuthController_refresh",
+          "summary": "Rotate refresh token and issue fresh access token",
+          "parameters": [],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshTokenDto"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Authentication"
+          ]
+        }
+      },
+      "/api/v1/auth/logout": {
+        "post": {
+          "operationId": "AuthController_logout",
+          "summary": "Logout and revoke refresh token",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Authentication"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/auth/revoke-sessions": {
+        "post": {
+          "operationId": "AuthController_revokeSessions",
+          "summary": "Revoke all active sessions for current user",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Authentication"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/auth/verify-email": {
+        "post": {
+          "operationId": "AuthController_verifyEmail",
+          "summary": "Verify account email address with verification token",
+          "parameters": [],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyEmailDto"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Authentication"
+          ]
+        }
+      },
+      "/api/v1/auth/forgot-password": {
+        "post": {
+          "operationId": "AuthController_forgotPassword",
+          "summary": "Request password reset token",
+          "parameters": [],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForgotPasswordDto"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Authentication"
+          ]
+        }
+      },
+      "/api/v1/auth/reset-password": {
+        "post": {
+          "operationId": "AuthController_resetPassword",
+          "summary": "Reset password and revoke all existing sessions",
+          "parameters": [],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetPasswordDto"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Authentication"
+          ]
+        }
+      },
+      "/api/v1/auth/invitations": {
+        "post": {
+          "operationId": "AuthController_createInvitation",
+          "summary": "Create secure user onboarding invitation link",
+          "parameters": [],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateInvitationDto"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Authentication"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/auth/accept-invitation": {
+        "post": {
+          "operationId": "AuthController_acceptInvitation",
+          "summary": "Accept user onboarding invitation link and set password",
+          "parameters": [],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptInvitationDto"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Authentication"
+          ]
+        }
+      },
+      "/api/v1/auth/mfa/setup": {
+        "post": {
+          "operationId": "AuthController_setupMfa",
+          "summary": "Generate TOTP MFA secret and backup codes",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Authentication"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/auth/mfa/verify": {
+        "post": {
+          "operationId": "AuthController_verifyMfa",
+          "summary": "Verify TOTP code and enable MFA",
+          "parameters": [],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyMfaDto"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Authentication"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/auth/passkeys/challenge": {
+        "post": {
+          "operationId": "AuthController_passkeyChallenge",
+          "summary": "Issue WebAuthn / Passkey registration challenge",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Authentication"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/auth/passkeys/register": {
+        "post": {
+          "operationId": "AuthController_registerPasskey",
+          "summary": "Register passkey credential for passwordless MFA",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Authentication"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/auth/passkeys": {
+        "get": {
+          "operationId": "AuthController_listPasskeys",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Authentication"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/auth/profile": {
+        "get": {
+          "operationId": "AuthController_getProfile",
+          "summary": "Get current user profile",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Authentication"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/institutions/onboarding/register": {
+        "post": {
+          "operationId": "InstitutionsController_registerOnboarding",
+          "summary": "Public fresh institution onboarding registration (with email verification)",
+          "parameters": [],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterOnboardingDto"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "Institution & trial tenant registered"
+            }
+          },
+          "tags": [
+            "Institutions"
+          ]
+        }
+      },
+      "/api/v1/institutions/dashboard/kpis": {
+        "get": {
+          "operationId": "InstitutionsController_getKpis",
+          "summary": "Get real database-computed institution executive KPI metrics",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Institutions"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/institutions": {
+        "get": {
+          "operationId": "InstitutionsController_findAll",
+          "summary": "List tenant-scoped institutions",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Institutions"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "InstitutionsController_create",
+          "summary": "Create an additional institution under caller tenant",
+          "parameters": [],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateInstitutionDto"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Institutions"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/institutions/{id}": {
+        "get": {
+          "operationId": "InstitutionsController_findOne",
+          "summary": "Get detailed institution profile (tenant-isolated)",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Institutions"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/institutions/{id}/setup": {
+        "patch": {
+          "operationId": "InstitutionsController_updateSetup",
+          "summary": "Configure institution branding, modules, and onboarding state",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Institutions"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/rbac/my-portal-config": {
+        "get": {
+          "operationId": "RbacController_getMyPortalConfig",
+          "summary": "Get role-specific portal configuration and data scope (unrestricted role switching disabled)",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "RBAC"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/rbac/roles": {
+        "get": {
+          "operationId": "RbacController_listRoles",
+          "summary": "List predefined system roles and tenant custom roles (unrestricted role switching disabled)",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "RBAC"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "RbacController_createCustomRole",
+          "summary": "Create a tenant-scoped custom role",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "RBAC"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/rbac/permissions": {
+        "get": {
+          "operationId": "RbacController_listPermissions",
+          "summary": "List master granular permissions",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "RBAC"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/rbac/audit-logs": {
+        "get": {
+          "operationId": "RbacController_listAuditLogs",
+          "summary": "Inspect security & operational audit logs",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "RBAC"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/students": {
+        "get": {
+          "operationId": "StudentsController_findAll",
+          "summary": "Search and paginate enrolled students (tenant-isolated)",
+          "parameters": [
+            {
+              "name": "institutionId",
+              "required": true,
+              "in": "query",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "search",
+              "required": true,
+              "in": "query",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "classId",
+              "required": true,
+              "in": "query",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "page",
+              "required": true,
+              "in": "query",
+              "schema": {
+                "type": "number"
+              }
+            },
+            {
+              "name": "limit",
+              "required": true,
+              "in": "query",
+              "schema": {
+                "type": "number"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Students & Admissions"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "StudentsController_create",
+          "summary": "Enroll a new student",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Students & Admissions"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/students/admissions/pipeline": {
+        "get": {
+          "operationId": "StudentsController_listAdmissions",
+          "summary": "List admissions CRM pipeline applications",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Students & Admissions"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/students/admissions": {
+        "post": {
+          "operationId": "StudentsController_createAdmission",
+          "summary": "Create admission CRM inquiry or application",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Students & Admissions"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/students/admissions/{id}/stage": {
+        "patch": {
+          "operationId": "StudentsController_advanceAdmission",
+          "summary": "Advance admission stage and optionally enroll student",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Students & Admissions"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/students/{id}": {
+        "get": {
+          "operationId": "StudentsController_findOne",
+          "summary": "Get detailed student 360-degree profile",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Students & Admissions"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/students/{id}/status": {
+        "patch": {
+          "operationId": "StudentsController_updateStatus",
+          "summary": "Update student enrollment status (ACTIVE, ALUMNI, TRANSFERRED)",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Students & Admissions"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/students/{id}/qr-card": {
+        "post": {
+          "operationId": "StudentsController_qrCard",
+          "summary": "Generate QR-based Student ID Card payload",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Students & Admissions"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/students/link-siblings": {
+        "post": {
+          "operationId": "StudentsController_linkSiblings",
+          "summary": "Link sibling student accounts for family concessions & parent portal",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Students & Admissions"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/classes": {
+        "get": {
+          "operationId": "AcademicsController_listClasses",
+          "summary": "List classes and sections",
+          "parameters": [
+            {
+              "name": "institutionId",
+              "required": true,
+              "in": "query",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "AcademicsController_createClass",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/subjects": {
+        "get": {
+          "operationId": "AcademicsController_listSubjects",
+          "parameters": [
+            {
+              "name": "institutionId",
+              "required": true,
+              "in": "query",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "AcademicsController_createSubject",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/courses": {
+        "get": {
+          "operationId": "AcademicsController_listCourses",
+          "summary": "List College/University degree programs and CBCS credits",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "AcademicsController_createCourse",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/timetable": {
+        "get": {
+          "operationId": "AcademicsController_listTimetable",
+          "parameters": [
+            {
+              "name": "classId",
+              "required": true,
+              "in": "query",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "AcademicsController_createTimetableSlot",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/attendance": {
+        "get": {
+          "operationId": "AcademicsController_listAttendance",
+          "parameters": [
+            {
+              "name": "date",
+              "required": true,
+              "in": "query",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/attendance/bulk": {
+        "post": {
+          "operationId": "AcademicsController_markBulkAttendance",
+          "summary": "Mark daily/offline-synced student attendance",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/grading-scales": {
+        "get": {
+          "operationId": "AcademicsController_listGradingScales",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "AcademicsController_createGradingScale",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/exams": {
+        "get": {
+          "operationId": "AcademicsController_listExams",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "AcademicsController_createExam",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/exams/{id}/subjects": {
+        "post": {
+          "operationId": "AcademicsController_addExamSubject",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/exams/{id}/marks": {
+        "post": {
+          "operationId": "AcademicsController_submitMarks",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/assignments": {
+        "get": {
+          "operationId": "AcademicsController_listAssignments",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "AcademicsController_createAssignment",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/assignments/{id}/submit": {
+        "post": {
+          "operationId": "AcademicsController_submitAssignment",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/lms/courses": {
+        "get": {
+          "operationId": "AcademicsController_listLmsCourses",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "AcademicsController_createLmsCourse",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/lms/courses/{id}/lessons": {
+        "post": {
+          "operationId": "AcademicsController_addLmsLesson",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Academics, Attendance, Exams & LMS"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/timetable/auto-generate": {
+        "post": {
+          "operationId": "AdvancedAcademicsController_autoGenerateTimetable",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Advanced Academics, Workflows & Calendar"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/rollover": {
+        "post": {
+          "operationId": "AdvancedAcademicsController_rollover",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Advanced Academics, Workflows & Calendar"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/promote-students": {
+        "post": {
+          "operationId": "AdvancedAcademicsController_promoteStudents",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Advanced Academics, Workflows & Calendar"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/question-bank": {
+        "get": {
+          "operationId": "AdvancedAcademicsController_listQuestionBank",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Advanced Academics, Workflows & Calendar"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "AdvancedAcademicsController_createQuestion",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Advanced Academics, Workflows & Calendar"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/exams/{id}/hall-ticket/{studentId}": {
+        "get": {
+          "operationId": "AdvancedAcademicsController_getHallTicket",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "studentId",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Advanced Academics, Workflows & Calendar"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/exams/{id}/report-card/{studentId}": {
+        "get": {
+          "operationId": "AdvancedAcademicsController_getReportCard",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "studentId",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Advanced Academics, Workflows & Calendar"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/ptm": {
+        "get": {
+          "operationId": "AdvancedAcademicsController_listPtm",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Advanced Academics, Workflows & Calendar"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "AdvancedAcademicsController_createPtm",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Advanced Academics, Workflows & Calendar"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/scholarships": {
+        "get": {
+          "operationId": "AdvancedAcademicsController_listScholarships",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Advanced Academics, Workflows & Calendar"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "AdvancedAcademicsController_createScholarship",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Advanced Academics, Workflows & Calendar"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/approvals": {
+        "get": {
+          "operationId": "AdvancedAcademicsController_listApprovals",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Advanced Academics, Workflows & Calendar"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "AdvancedAcademicsController_createApproval",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Advanced Academics, Workflows & Calendar"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/approvals/{id}": {
+        "patch": {
+          "operationId": "AdvancedAcademicsController_decideApproval",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Advanced Academics, Workflows & Calendar"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/academics/calendar": {
+        "get": {
+          "operationId": "AdvancedAcademicsController_listCalendar",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Advanced Academics, Workflows & Calendar"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "AdvancedAcademicsController_createCalendarEvent",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Advanced Academics, Workflows & Calendar"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/finance/webhooks/razorpay": {
+        "post": {
+          "operationId": "FinanceController_razorpayWebhook",
+          "summary": "Verified Razorpay signed webhook endpoint (idempotent)",
+          "parameters": [
+            {
+              "name": "x-razorpay-signature",
+              "required": true,
+              "in": "header",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Finance, Payment Gateways & General Ledger"
+          ]
+        }
+      },
+      "/api/v1/finance/webhooks/cashfree": {
+        "post": {
+          "operationId": "FinanceController_cashfreeWebhook",
+          "summary": "Verified Cashfree signed webhook endpoint (idempotent)",
+          "parameters": [
+            {
+              "name": "x-webhook-signature",
+              "required": true,
+              "in": "header",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Finance, Payment Gateways & General Ledger"
+          ]
+        }
+      },
+      "/api/v1/finance/fee-structures": {
+        "get": {
+          "operationId": "FinanceController_listFeeStructures",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Finance, Payment Gateways & General Ledger"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "FinanceController_createFeeStructure",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Finance, Payment Gateways & General Ledger"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/finance/transactions": {
+        "get": {
+          "operationId": "FinanceController_listTransactions",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Finance, Payment Gateways & General Ledger"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/finance/orders": {
+        "post": {
+          "operationId": "FinanceController_createOrder",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Finance, Payment Gateways & General Ledger"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/finance/collect": {
+        "post": {
+          "operationId": "FinanceController_collectPayment",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Finance, Payment Gateways & General Ledger"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/finance/transactions/{id}/refund": {
+        "post": {
+          "operationId": "FinanceController_refund",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Finance, Payment Gateways & General Ledger"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/finance/transactions/{id}/reconcile": {
+        "patch": {
+          "operationId": "FinanceController_reconcile",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Finance, Payment Gateways & General Ledger"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/finance/accounts": {
+        "get": {
+          "operationId": "FinanceController_listAccounts",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Finance, Payment Gateways & General Ledger"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/finance/journals": {
+        "post": {
+          "operationId": "FinanceController_createJournal",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Finance, Payment Gateways & General Ledger"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/finance/reports/trial-balance": {
+        "get": {
+          "operationId": "FinanceController_trialBalance",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Finance, Payment Gateways & General Ledger"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/finance/reports/balance-sheet": {
+        "get": {
+          "operationId": "FinanceController_balanceSheet",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Finance, Payment Gateways & General Ledger"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/hr/staff": {
+        "get": {
+          "operationId": "HrController_listStaff",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "HR & Configurable Payroll"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "HrController_createStaff",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "HR & Configurable Payroll"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/hr/payroll-rules": {
+        "get": {
+          "operationId": "HrController_listPayrollRules",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "HR & Configurable Payroll"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "HrController_createPayrollRule",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "HR & Configurable Payroll"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/hr/leaves": {
+        "get": {
+          "operationId": "HrController_listLeaves",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "HR & Configurable Payroll"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "HrController_createLeave",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "HR & Configurable Payroll"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/hr/payroll/runs": {
+        "get": {
+          "operationId": "HrController_listPayrollRuns",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "HR & Configurable Payroll"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/hr/payroll/run": {
+        "post": {
+          "operationId": "HrController_runPayroll",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "HR & Configurable Payroll"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/announcements": {
+        "get": {
+          "operationId": "CampusOpsController_listAnnouncements",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "CampusOpsController_createAnnouncement",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/messages": {
+        "get": {
+          "operationId": "CampusOpsController_listMessages",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "CampusOpsController_sendMessage",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/notifications/preferences": {
+        "get": {
+          "operationId": "CampusOpsController_getPreferences",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "put": {
+          "operationId": "CampusOpsController_updatePreferences",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/notifications/dispatch": {
+        "post": {
+          "operationId": "CampusOpsController_dispatchNotification",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/notifications/deliveries": {
+        "get": {
+          "operationId": "CampusOpsController_listDeliveries",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/notifications/{id}/retry": {
+        "post": {
+          "operationId": "CampusOpsController_retryDelivery",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/transport/vehicles": {
+        "get": {
+          "operationId": "CampusOpsController_listVehicles",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "CampusOpsController_createVehicle",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/transport/routes": {
+        "post": {
+          "operationId": "CampusOpsController_createRoute",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/transport/gps": {
+        "post": {
+          "operationId": "CampusOpsController_logGps",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/transport/parent-track": {
+        "get": {
+          "operationId": "CampusOpsController_parentTrack",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/transport/alerts": {
+        "get": {
+          "operationId": "CampusOpsController_maintenanceAlerts",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/transport/gps/purge": {
+        "delete": {
+          "operationId": "CampusOpsController_purgeGps",
+          "parameters": [
+            {
+              "name": "olderThanDays",
+              "required": true,
+              "in": "query",
+              "schema": {
+                "type": "number"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/library/books": {
+        "get": {
+          "operationId": "CampusOpsController_listBooks",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "CampusOpsController_createBook",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/library/issue": {
+        "post": {
+          "operationId": "CampusOpsController_issueBook",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/hostel/rooms": {
+        "get": {
+          "operationId": "CampusOpsController_listHostelRooms",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "CampusOpsController_createHostelRoom",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/inventory": {
+        "get": {
+          "operationId": "CampusOpsController_listInventory",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/inventory/items": {
+        "post": {
+          "operationId": "CampusOpsController_createInventoryItem",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/health-safety": {
+        "get": {
+          "operationId": "CampusOpsController_listHealthAndSafety",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/visitors": {
+        "post": {
+          "operationId": "CampusOpsController_createVisitorPass",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ops/clinic": {
+        "post": {
+          "operationId": "CampusOpsController_createClinicRecord",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Campus Operations (Communication, Fleet, Library, Hostel, Inventory, Safety)"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/career/research": {
+        "get": {
+          "operationId": "HigherEdCareerController_listResearch",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Research, Accreditation, Placements & Alumni"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/career/research/publications": {
+        "post": {
+          "operationId": "HigherEdCareerController_createPub",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Research, Accreditation, Placements & Alumni"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/career/accreditation": {
+        "post": {
+          "operationId": "HigherEdCareerController_createAccreditation",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Research, Accreditation, Placements & Alumni"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/career/placements": {
+        "get": {
+          "operationId": "HigherEdCareerController_listPlacements",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Research, Accreditation, Placements & Alumni"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "HigherEdCareerController_createPlacement",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Research, Accreditation, Placements & Alumni"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/career/placements/{id}/apply": {
+        "post": {
+          "operationId": "HigherEdCareerController_applyToPlacement",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Research, Accreditation, Placements & Alumni"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/career/alumni": {
+        "get": {
+          "operationId": "HigherEdCareerController_listAlumni",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Research, Accreditation, Placements & Alumni"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "HigherEdCareerController_createAlumni",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Research, Accreditation, Placements & Alumni"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ai/status": {
+        "get": {
+          "operationId": "AiController_getStatus",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "AI Education Studio"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ai/credits/topup": {
+        "post": {
+          "operationId": "AiController_topUp",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "AI Education Studio"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ai/generate": {
+        "post": {
+          "operationId": "AiController_generate",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "AI Education Studio"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ai/knowledge-base": {
+        "get": {
+          "operationId": "AiController_listKb",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "AI Education Studio"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "AiController_addKb",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "AI Education Studio"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ai/reviews": {
+        "get": {
+          "operationId": "AiController_listReviews",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "AI Education Studio"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/ai/reviews/{id}": {
+        "patch": {
+          "operationId": "AiController_decideReview",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "AI Education Studio"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/documents/{id}/download": {
+        "get": {
+          "operationId": "EnterpriseController_downloadSigned",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "exp",
+              "required": true,
+              "in": "query",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "sig",
+              "required": true,
+              "in": "query",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ]
+        }
+      },
+      "/api/v1/enterprise/analytics": {
+        "get": {
+          "operationId": "EnterpriseController_getAnalytics",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/certificates": {
+        "get": {
+          "operationId": "EnterpriseController_listCertificates",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "EnterpriseController_issueCertificate",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/documents": {
+        "get": {
+          "operationId": "EnterpriseController_listDocuments",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/documents/upload": {
+        "post": {
+          "operationId": "EnterpriseController_uploadDocument",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/documents/{id}/signed-url": {
+        "get": {
+          "operationId": "EnterpriseController_getSignedUrl",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/migration/jobs": {
+        "get": {
+          "operationId": "EnterpriseController_listMigrationJobs",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/migration/preview": {
+        "post": {
+          "operationId": "EnterpriseController_previewMigration",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/migration/execute": {
+        "post": {
+          "operationId": "EnterpriseController_executeMigration",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/migration/{id}/rollback": {
+        "post": {
+          "operationId": "EnterpriseController_rollbackMigration",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/migration/import-students": {
+        "post": {
+          "operationId": "EnterpriseController_importStudents",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/helpdesk": {
+        "get": {
+          "operationId": "EnterpriseController_listTickets",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "EnterpriseController_createTicket",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/helpdesk/{id}/comments": {
+        "post": {
+          "operationId": "EnterpriseController_addComment",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/compliance/frameworks": {
+        "get": {
+          "operationId": "EnterpriseController_listFrameworks",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/compliance/reports": {
+        "get": {
+          "operationId": "EnterpriseController_listComplianceReports",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/compliance/generate": {
+        "post": {
+          "operationId": "EnterpriseController_generateComplianceReport",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/privacy/consents": {
+        "get": {
+          "operationId": "EnterpriseController_listConsents",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "EnterpriseController_recordConsent",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/privacy/consents/{id}/withdraw": {
+        "patch": {
+          "operationId": "EnterpriseController_withdrawConsent",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/privacy/requests": {
+        "get": {
+          "operationId": "EnterpriseController_listDsr",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        },
+        "post": {
+          "operationId": "EnterpriseController_createDsr",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/enterprise/privacy/requests/{id}/resolve": {
+        "patch": {
+          "operationId": "EnterpriseController_resolveDsr",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Analytics, Certificates, Documents, Migration, Helpdesk, Compliance & DPDP Privacy"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/super-admin/overview": {
+        "get": {
+          "operationId": "SuperAdminController_getOverview",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Private SwordNex Super Admin Control Center"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/super-admin/plans": {
+        "post": {
+          "operationId": "SuperAdminController_upsertPlan",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Private SwordNex Super Admin Control Center"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/super-admin/coupons": {
+        "post": {
+          "operationId": "SuperAdminController_createCoupon",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Private SwordNex Super Admin Control Center"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/super-admin/subscriptions/invoice": {
+        "post": {
+          "operationId": "SuperAdminController_createInvoice",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Private SwordNex Super Admin Control Center"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/super-admin/invoices/{id}/reconcile": {
+        "patch": {
+          "operationId": "SuperAdminController_reconcileInvoice",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Private SwordNex Super Admin Control Center"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/super-admin/renewals": {
+        "get": {
+          "operationId": "SuperAdminController_getRenewals",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Private SwordNex Super Admin Control Center"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/super-admin/institutions/{id}/verify": {
+        "patch": {
+          "operationId": "SuperAdminController_verifyInstitution",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Private SwordNex Super Admin Control Center"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/super-admin/tenants/{id}/suspend": {
+        "patch": {
+          "operationId": "SuperAdminController_suspendTenant",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Private SwordNex Super Admin Control Center"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/super-admin/institutions/{id}/modules": {
+        "patch": {
+          "operationId": "SuperAdminController_updateModules",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Private SwordNex Super Admin Control Center"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/super-admin/feature-flags": {
+        "post": {
+          "operationId": "SuperAdminController_upsertFlag",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Private SwordNex Super Admin Control Center"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/super-admin/subscriptions": {
+        "post": {
+          "operationId": "SuperAdminController_assignSubscription",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Private SwordNex Super Admin Control Center"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/super-admin/backups/trigger": {
+        "post": {
+          "operationId": "SuperAdminController_triggerBackup",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Private SwordNex Super Admin Control Center"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/super-admin/incidents": {
+        "post": {
+          "operationId": "SuperAdminController_createIncident",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Private SwordNex Super Admin Control Center"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/super-admin/incidents/{id}": {
+        "patch": {
+          "operationId": "SuperAdminController_updateIncident",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Private SwordNex Super Admin Control Center"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/super-admin/security-logs": {
+        "get": {
+          "operationId": "SuperAdminController_getSecurityLogs",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Private SwordNex Super Admin Control Center"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/public-portal/directory": {
+        "get": {
+          "operationId": "PublicPortalController_listDirectory",
+          "summary": "List active public institution portals",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Public Institution Portal"
+          ]
+        }
+      },
+      "/api/v1/public-portal/verify-certificate/{hash}": {
+        "get": {
+          "operationId": "PublicPortalController_verifyCertificate",
+          "summary": "Verify issued digital certificate hash publicly",
+          "parameters": [
+            {
+              "name": "hash",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Public Institution Portal"
+          ]
+        }
+      },
+      "/api/v1/public-portal/{slug}": {
+        "get": {
+          "operationId": "PublicPortalController_getPortal",
+          "summary": "Load public portal data for an institution by slug or code",
+          "parameters": [
+            {
+              "name": "slug",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Public Institution Portal"
+          ]
+        }
+      },
+      "/api/v1/public-portal/{slug}/inquiry": {
+        "post": {
+          "operationId": "PublicPortalController_submitInquiry",
+          "summary": "Submit public admission inquiry directly to institution CRM",
+          "parameters": [
+            {
+              "name": "slug",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "Public Institution Portal"
+          ]
+        }
+      },
+      "/api/v1/integrations/ecosystem": {
+        "get": {
+          "operationId": "IntegrationsController_list",
+          "parameters": [],
+          "responses": {
+            "200": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "SwordNex Product Ecosystem Adapters"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/integrations/ecosystem/configure": {
+        "post": {
+          "operationId": "IntegrationsController_configure",
+          "parameters": [],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "SwordNex Product Ecosystem Adapters"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      },
+      "/api/v1/integrations/ecosystem/{product}/verify": {
+        "post": {
+          "operationId": "IntegrationsController_verify",
+          "parameters": [
+            {
+              "name": "product",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "description": ""
+            }
+          },
+          "tags": [
+            "SwordNex Product Ecosystem Adapters"
+          ],
+          "security": [
+            {
+              "bearer": []
+            }
+          ]
+        }
+      }
+    },
+    "info": {
+      "title": "SwordNex EduOS v2.0 Enterprise API",
+      "description": "Multi-tenant Education ERP SaaS powering K-12, Higher Education, Finance, Compliance & AI Studio.",
+      "version": "2.0.0",
+      "contact": {}
+    },
+    "tags": [],
+    "servers": [],
+    "components": {
+      "securitySchemes": {
+        "bearer": {
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "type": "http"
+        }
+      },
+      "schemas": {
+        "LoginDto": {
+          "type": "object",
+          "properties": {
+            "email": {
+              "type": "string",
+              "example": "user@institution.edu",
+              "description": "User official email address"
+            },
+            "password": {
+              "type": "string",
+              "description": "Account password"
+            },
+            "mfaCode": {
+              "type": "string",
+              "description": "6-digit TOTP MFA code or backup code"
+            }
+          },
+          "required": [
+            "email",
+            "password"
+          ]
+        },
+        "RefreshTokenDto": {
+          "type": "object",
+          "properties": {
+            "refreshToken": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "refreshToken"
+          ]
+        },
+        "VerifyEmailDto": {
+          "type": "object",
+          "properties": {
+            "token": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "token"
+          ]
+        },
+        "ForgotPasswordDto": {
+          "type": "object",
+          "properties": {
+            "email": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "email"
+          ]
+        },
+        "ResetPasswordDto": {
+          "type": "object",
+          "properties": {
+            "token": {
+              "type": "string"
+            },
+            "newPassword": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "token",
+            "newPassword"
+          ]
+        },
+        "CreateInvitationDto": {
+          "type": "object",
+          "properties": {
+            "email": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "email",
+            "role"
+          ]
+        },
+        "AcceptInvitationDto": {
+          "type": "object",
+          "properties": {
+            "token": {
+              "type": "string"
+            },
+            "firstName": {
+              "type": "string"
+            },
+            "lastName": {
+              "type": "string"
+            },
+            "password": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "token",
+            "firstName",
+            "lastName",
+            "password"
+          ]
+        },
+        "VerifyMfaDto": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ]
+        },
+        "RegisterOnboardingDto": {
+          "type": "object",
+          "properties": {}
+        },
+        "CreateInstitutionDto": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "example": "Kanchi Vidya Mandir"
+            },
+            "code": {
+              "type": "string",
+              "example": "KVM-TN-001"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "K12",
+                "HIGHER_ED",
+                "COLLEGE",
+                "UNIVERSITY",
+                "POLYTECHNIC",
+                "COACHING",
+                "PRIMARY_SCHOOL",
+                "HIGHER_SECONDARY_SCHOOL",
+                "MATRICULATION_SCHOOL",
+                "CBSE_SCHOOL",
+                "ICSE_SCHOOL",
+                "STATE_BOARD_SCHOOL",
+                "ARTS_SCIENCE_COLLEGE",
+                "ENGINEERING_COLLEGE",
+                "MULTI_CAMPUS_GROUP"
+              ],
+              "example": "CBSE_SCHOOL"
+            },
+            "email": {
+              "type": "string"
+            },
+            "phone": {
+              "type": "string"
+            },
+            "address": {
+              "type": "string"
+            },
+            "city": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "code",
+            "type"
+          ]
+        }
+      }
+    }
+  },
+  "customOptions": {}
+};
+  url = options.swaggerUrl || url
+  let urls = options.swaggerUrls
+  let customOptions = options.customOptions
+  let spec1 = options.swaggerDoc
+  let swaggerOptions = {
+    spec: spec1,
+    url: url,
+    urls: urls,
+    dom_id: '#swagger-ui',
+    deepLinking: true,
+    presets: [
+      SwaggerUIBundle.presets.apis,
+      SwaggerUIStandalonePreset
+    ],
+    plugins: [
+      SwaggerUIBundle.plugins.DownloadUrl
+    ],
+    layout: "StandaloneLayout"
+  }
+  for (let attrname in customOptions) {
+    swaggerOptions[attrname] = customOptions[attrname];
+  }
+  let ui = SwaggerUIBundle(swaggerOptions)
+
+  if (customOptions.initOAuth) {
+    ui.initOAuth(customOptions.initOAuth)
+  }
+
+  if (customOptions.authAction) {
+    ui.authActions.authorize(customOptions.authAction)
+  }
+  
+  window.ui = ui
+}

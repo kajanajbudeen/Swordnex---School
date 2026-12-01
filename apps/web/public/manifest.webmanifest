@@ -1,0 +1,16 @@
+{
+  "name": "SwordNex EduOS",
+  "short_name": "EduOS",
+  "description": "AI-Powered Multi-Tenant Education ERP SaaS for Schools, Colleges & Universities",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

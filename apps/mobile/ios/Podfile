@@ -1,0 +1,9 @@
+platform :ios, '14.0'
+
+ENV['COCOAPODS_DISABLE_STATS'] = 'true'
+
+target 'Runner' do
+  use_frameworks!
+  use_modular_headers!
+  # Requires macOS + Xcode 15+ + CocoaPods to execute pod install & code signing
+end

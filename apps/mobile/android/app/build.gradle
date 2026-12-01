@@ -1,0 +1,52 @@
+plugins {
+    id "com.android.application"
+    id "kotlin-android"
+    id "dev.flutter.flutter-gradle-plugin"
+}
+
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withReader('UTF-8') { reader -> localProperties.load(reader) }
+}
+
+android {
+    namespace "com.swordnex.eduos"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.swordnex.eduos"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "2.0.0"
+    }
+
+    signingConfigs {
+        release {
+            // Configure release keystore properties via key.properties in CI/CD
+            keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: "swordnex"
+            keyPassword System.getenv("ANDROID_KEY_PASSWORD") ?: ""
+            storePassword System.getenv("ANDROID_STORE_PASSWORD") ?: ""
+            def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (keystorePath != null) {
+                storeFile file(keystorePath)
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled true
+            shrinkResources true
+        }
+        debug {
+            applicationIdSuffix ".debug"
+        }
+    }
+}
+
+flutter {
+    source '../..'
+}
