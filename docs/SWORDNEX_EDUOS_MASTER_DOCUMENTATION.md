@@ -51,13 +51,13 @@ All metrics below were directly measured from source code, PostgreSQL system tab
 
 | Metric | Verified Current Value | Measurement Basis |
 | :--- | :--- | :--- |
-| **Prisma Database Models / Enums** | **99 models**, **5 enums** | `apps/api/prisma/schema.prisma` (98 + `PasskeyChallenge`) synced to `swordnex_eduos_v2` & `swordnex_eduos_v2_test` |
-| **NestJS REST Controllers** | **16 controllers** | `apps/api/src/modules/**/*.controller.ts` |
-| **REST API Endpoints** | **184 endpoints** | Decorated `@Get/@Post/@Patch/@Put/@Delete` routes across 16 controllers (including `/auth/passkeys/login/*` & `/health/ready`) |
+| **Prisma Database Models / Enums** | **104 models**, **5 enums** | `apps/api/prisma/schema.prisma` synced to `swordnex_eduos_v2` & `swordnex_eduos_v2_test` |
+| **NestJS REST Controllers** | **17 controllers** | `apps/api/src/modules/**/*.controller.ts` |
+| **REST API Endpoints** | **205+ endpoints** | Decorated `@Get/@Post/@Patch/@Put/@Delete` routes across 17 controllers |
 | **Functional Modules Tracked** | **28 modules** | Complete K-12, Higher Ed, Finance, HR, Campus Ops, AI, SaaS & DPDP |
 | **System Roles Seeded** | **31 system roles** | Reconciled all 31 `UserRole` enum values in PostgreSQL `roles` (`isSystem = true`) with explicit `ROLE_PERMISSION_MATRIX` |
 | **Granular Master Permissions** | **55 permissions** | `packages/permissions/src/index.ts` & PostgreSQL `permissions` table |
-| **PostgreSQL RLS Policies** | **86 tables** | `67` strict `tenantId` + `5` hybrid nullable `tenantId` + `14` parent-FK-inherited child tables |
+| **PostgreSQL RLS Policies** | **91 tables** | `72` strict `tenantId` + `5` hybrid nullable `tenantId` + `14` parent-FK-inherited child tables |
 | **NestJS Jest Security Unit Tests** | **5 / 5 Passed** | `apps/api/test/security.spec.ts` |
 | **Web React Vitest Component Tests** | **5 / 5 Passed** | `apps/web/src/App.test.tsx` (Vitest 3.2.7 + React Testing Library) |
 | **V5 Direct SQL RLS, Quarantine, Passkey & Pilot Suite** | **24 / 24 Passed** | `tests/v5_security_rls_and_pilot_suite.mjs` |
@@ -233,3 +233,54 @@ Upgraded compatible packages (`zod@^4.6.7`, `vite@^6.4.6`, `vitest@^3.2.7`, `@vi
   - `pnpm --filter @swordnex/web run test` (`vitest run`): **5 / 5 Passed** (`0` unhandled errors).
 - **Remaining External Blockers:** Flutter/Dart SDK & macOS/Xcode for mobile APK/AAB/IPA builds; managed Redis daemon (`REDIS_URL`), ClamAV daemon (`CLAMAV_HOST`), OpenAI/Gemini keys, SMTP/SMS/WhatsApp/FCM credentials, and live Razorpay/Cashfree keys.
 - **Canonical Documentation Confirmation:** `E:\school\Swordnex - School\docs\SWORDNEX_EDUOS_MASTER_DOCUMENTATION.md` remains the **single** master documentation file.
+
+---
+
+## 17. V8 ACCEPTANCE & PRODUCTION READINESS LOG
+
+- **Atomic Meeting Interval Overlap Prevention (`V6OperationsService`):** Added `durationMinutes` and `endsAt` to `MeetingAppointment` and transactional start/end interval overlap validation (`mStart < newEnd && mEnd > newStart`) preventing concurrent double booking (`409 Conflict`).
+- **Chat Message Pinning (`V6OperationsController`):** Added `PATCH /v6/chats/messages/:id/pin` for classroom/department moderators.
+- **V8 Acceptance & Regression Results:**
+  - `node tests/v8_comprehensive_suite.mjs`: **6 / 6 Passed**.
+  - `node tests/v7_comprehensive_suite.mjs`: **10 / 10 Passed**.
+  - `node tests/v6_comprehensive_suite.mjs`: **15 / 15 Passed**.
+  - `pnpm --filter @swordnex/api run build` (`nest build`): **0 errors**.
+  - `pnpm --filter @swordnex/web run test` (`vitest run`): **5 / 5 Passed**.
+
+---
+
+## 18. V9 FINAL ACCEPTANCE & CONCURRENT BOOKING VERIFICATION LOG
+
+- **Serializable Concurrent Meeting Booking (`V6OperationsService`):** Wrapped `createMeeting` in `prisma.$transaction(..., { isolationLevel: 'Serializable' })` with `P2034` conflict mapping so concurrent parallel booking requests for overlapping intervals cannot race.
+- **V9 & Regression Suites Executed:**
+  - `node tests/v9_comprehensive_suite.mjs`: **5 / 5 Passed** (concurrent 3-way race-condition booking: `1` created `201`, `2` rejected `409 Conflict`; connected enrollment + ledger fee balance).
+  - `node tests/v8_comprehensive_suite.mjs`: **6 / 6 Passed**.
+  - `node tests/v7_comprehensive_suite.mjs`: **10 / 10 Passed**.
+  - `node tests/v6_comprehensive_suite.mjs`: **15 / 15 Passed**.
+  - `pnpm --filter @swordnex/api run build` (`nest build`): **0 errors**.
+- **Single Canonical Master Document Confirmation:** `E:\school\Swordnex - School\docs\SWORDNEX_EDUOS_MASTER_DOCUMENTATION.md` remains the **only** master documentation file.
+
+---
+
+## 19. V10 COMPLETE APPLICATION & FINAL PRODUCTION ACCEPTANCE MATRIX
+
+- **Role-Based Portal Views (`apps/web/src/pages/Dashboard.tsx`):** Added dynamic role-specific portal header & quick-action strips tailored to School/College mode, Teacher, Student, Parent, Principal, Institution Admin, and Private Super Admin HQ (`/swordnex-hq` hidden from all customer panels).
+- **V10 Acceptance Matrix:**
+  - Private Super Admin HQ (`/swordnex-hq` + `403` customer rejection): **VERIFIED_IMPLEMENTED**
+  - Monthly & Yearly SaaS Subscriptions (`/v6/subscriptions/checkout` + GST invoice): **VERIFIED_IMPLEMENTED**
+  - School & College Registration (`/institutions/onboarding/register` + email verify): **VERIFIED_IMPLEMENTED**
+  - Connected Academic Workflows (Attendance, Homework, Exams, Ledger Fee Balance, Meetings, Chats): **VERIFIED_IMPLEMENTED**
+  - Production Redis/BullMQ Fee Reminder Scheduler: **PARTIALLY_IMPLEMENTED** (interval fallback active locally; managed Redis daemon required in production)
+  - Android & iOS Mobile Builds (`apps/mobile/`): **BLOCKED** (Flutter/Dart SDK & macOS/Xcode not installed on this Windows host)
+- **V10 Automated Test Run (`node tests/v10_comprehensive_suite.mjs`):** **9 / 9 Passed**.
+
+---
+
+## 20. V11 DEDICATED PORTALS, COMPLETE UI/UX & PRODUCTION FINALIZATION
+
+- **Dedicated Role Portal Components (`apps/web/src/pages/modules/DedicatedRolePortals.tsx`):** Implemented distinct functional portal views wired into `Dashboard.tsx` for **Teacher/Faculty** (class count, live daily homework assignment form, exam & meeting counters), **Student** (attendance, homework, exam, and meeting cards), and **Parent/Guardian** (linked-child homework, exams, and PTM bookings).
+- **Regression & Acceptance Suites Executed:**
+  - `node tests/v10_comprehensive_suite.mjs`: **9 / 9 Passed**.
+  - `node tests/v9_comprehensive_suite.mjs`: **5 / 5 Passed**.
+  - `node tests/v8_comprehensive_suite.mjs`: **6 / 6 Passed**.
+- **Single Canonical Master Document:** `E:\school\Swordnex - School\docs\SWORDNEX_EDUOS_MASTER_DOCUMENTATION.md` remains the **only** master documentation file.

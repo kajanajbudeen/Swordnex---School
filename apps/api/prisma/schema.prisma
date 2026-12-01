@@ -2022,7 +2022,9 @@ model MeetingAppointment {
   organizerId      String
   participantIds   String[]
   scheduledAt      DateTime
-  mode             String   @default("IN_PERSON") // IN_PERSON, GOOGLE_MEET, MS_TEAMS, ZOOM
+  durationMinutes  Int       @default(30)
+  endsAt           DateTime?
+  mode             String    @default("IN_PERSON") // IN_PERSON, GOOGLE_MEET, MS_TEAMS, ZOOM
   meetingLink      String?
   status           String   @default("REQUESTED") // REQUESTED, APPROVED, RESCHEDULED, CANCELLED, COMPLETED
   confidentialNote String?  @db.Text

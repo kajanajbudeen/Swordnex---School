@@ -91,6 +91,12 @@ export class V6OperationsController {
     return this.service.toggleRoomLock(user, roomId, Boolean(body.isLocked));
   }
 
+  @Patch('chats/messages/:id/pin')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.INSTITUTION_ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.CLASS_TEACHER)
+  pinMessage(@CurrentUser() user: any, @Param('id') id: string, @Body() body: { isPinned: boolean }) {
+    return this.service.togglePinMessage(user, id, Boolean(body.isPinned));
+  }
+
   @Post('chats/messages/:id/report')
   reportMessage(@CurrentUser() user: any, @Param('id') id: string) {
     return this.service.reportChatMessage(user, id);

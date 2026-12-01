@@ -334,6 +334,12 @@ export class V6OperationsService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.chatRoom.update({ where: { id: roomId }, data: { isLocked } });
   }
 
+  async togglePinMessage(user: any, messageId: string, isPinned: boolean) {
+    const msg = await this.prisma.chatMessage.findUnique({ where: { id: messageId } });
+    if (!msg || msg.tenantId !== user.tenantId) throw new NotFoundException('Message not found');
+    return this.prisma.chatMessage.update({ where: { id: messageId }, data: { isPinned } });
+  }
+
   async reportChatMessage(user: any, messageId: string) {
     const msg = await this.prisma.chatMessage.findUnique({ where: { id: messageId } });
     if (!msg || msg.tenantId !== user.tenantId) throw new NotFoundException('Message not found');
@@ -343,39 +349,58 @@ export class V6OperationsService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  // ---- 4. Meeting Management ----
-  async createMeeting(user: any, dto: { institutionId?: string; meetingType: string; title: string; participantIds?: string[]; scheduledAt: string; mode?: string; meetingLink?: string; confidentialNote?: string }) {
+  // ---- 4. Meeting Management (Atomic Start/End Interval Overlap Prevention) ----
+  async createMeeting(user: any, dto: { institutionId?: string; meetingType: string; title: string; participantIds?: string[]; scheduledAt: string; durationMinutes?: number; mode?: string; meetingLink?: string; confidentialNote?: string }) {
     const institutionId = this.resolveInstitutionId(user, dto.institutionId);
-    const targetTime = new Date(dto.scheduledAt);
-    const windowStart = new Date(targetTime.getTime() - 29 * 60 * 1000);
-    const windowEnd = new Date(targetTime.getTime() + 29 * 60 * 1000);
+    const duration = Math.max(10, Math.min(240, Number(dto.durationMinutes || 30)));
+    const newStart = new Date(dto.scheduledAt);
+    const newEnd = new Date(newStart.getTime() + duration * 60 * 1000);
 
-    const conflict = await this.prisma.meetingAppointment.findFirst({
-      where: {
-        tenantId: user.tenantId,
-        organizerId: user.id,
-        status: { in: ['REQUESTED', 'APPROVED', 'RESCHEDULED'] },
-        scheduledAt: { gte: windowStart, lte: windowEnd },
-      },
-    });
-    if (conflict) {
-      throw new ConflictException(`Double-booking prevented: overlapping meeting "${conflict.title}" at ${conflict.scheduledAt.toISOString()}`);
+    try {
+      return await this.prisma.$transaction(
+        async (tx) => {
+          const existing = await tx.meetingAppointment.findMany({
+            where: {
+              tenantId: user.tenantId,
+              organizerId: user.id,
+              status: { in: ['REQUESTED', 'APPROVED', 'RESCHEDULED'] },
+            },
+          });
+          const conflict = existing.find((m) => {
+            const mStart = m.scheduledAt.getTime();
+            const mEnd = m.endsAt ? m.endsAt.getTime() : mStart + (m.durationMinutes || 30) * 60 * 1000;
+            return mStart < newEnd.getTime() && mEnd > newStart.getTime();
+          });
+          if (conflict) {
+            throw new ConflictException(`Double-booking prevented: overlapping meeting "${conflict.title}" (${conflict.scheduledAt.toISOString()})`);
+          }
+
+          return tx.meetingAppointment.create({
+            data: {
+              tenantId: user.tenantId,
+              institutionId,
+              meetingType: dto.meetingType || 'PTM',
+              title: dto.title,
+              organizerId: user.id,
+              participantIds: dto.participantIds || [],
+              scheduledAt: newStart,
+              durationMinutes: duration,
+              endsAt: newEnd,
+              mode: dto.mode || 'IN_PERSON',
+              meetingLink: dto.meetingLink || null,
+              confidentialNote: dto.confidentialNote || null,
+            },
+          });
+        },
+        { isolationLevel: 'Serializable' },
+      );
+    } catch (err: any) {
+      if (err instanceof ConflictException) throw err;
+      if (err?.code === 'P2034') {
+        throw new ConflictException('Concurrent meeting booking conflict detected; please retry.');
+      }
+      throw err;
     }
-
-    return this.prisma.meetingAppointment.create({
-      data: {
-        tenantId: user.tenantId,
-        institutionId,
-        meetingType: dto.meetingType || 'PTM',
-        title: dto.title,
-        organizerId: user.id,
-        participantIds: dto.participantIds || [],
-        scheduledAt: targetTime,
-        mode: dto.mode || 'IN_PERSON',
-        meetingLink: dto.meetingLink || null,
-        confidentialNote: dto.confidentialNote || null,
-      },
-    });
   }
 
   async getAvailableMeetingSlots(user: any, dateStr: string) {

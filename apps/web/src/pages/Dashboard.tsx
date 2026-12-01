@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Route, Routes, Navigate } from 'react-router-dom';
+import { Route, Routes, Navigate, Link } from 'react-router-dom';
 import {
   Users,
   Building2,
@@ -15,9 +15,10 @@ import { useApp } from '../context/AppContext';
 import { StudentsAdmissionsPanel, AcademicsLmsPanel } from './modules/SisAcademicsModules';
 import { FinanceAccountingPanel, HrPayrollPanel, CampusOperationsPanel } from './modules/FinanceHrOpsModules';
 import { HigherEdCareerPanel, AiStudioPanel, ComplianceDocsMigrationPanel, RbacMfaSecurityPanel } from './modules/AiComplianceSecurityModules';
+import { DedicatedRolePortals } from './modules/DedicatedRolePortals';
 
 const OverviewContent: React.FC = () => {
-  const { t } = useApp();
+  const { t, user } = useApp();
   const [kpis, setKpis] = useState<any>(null);
   const [institutions, setInstitutions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,6 +47,40 @@ const OverviewContent: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+            {user?.institution?.category === 'COLLEGE' ? 'College ERP Panel' : 'School ERP Panel'} • {user?.role || 'WORKSPACE'}
+          </span>
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            {user?.role === 'TEACHER' || user?.role === 'CLASS_TEACHER'
+              ? 'Teacher & Faculty Workspace'
+              : user?.role === 'STUDENT'
+              ? 'Student Learning & Fee Portal'
+              : user?.role === 'PARENT'
+              ? 'Parent & Guardian Portal'
+              : user?.role === 'PRINCIPAL' || user?.role === 'CAMPUS_PRINCIPAL'
+              ? 'Principal Oversight Portal'
+              : user?.role === 'SUPER_ADMIN'
+              ? 'SwordNex Platform Overview'
+              : 'Institution Administration Portal'}
+          </h2>
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs">
+          <Link to="/dashboard/academics" className="rounded-lg bg-emerald-600 px-3 py-1.5 font-medium text-white hover:bg-emerald-500">
+            {user?.role === 'STUDENT' ? 'Homework & Exams' : user?.role === 'PARENT' ? 'Child Academics' : 'Attendance & Homework'}
+          </Link>
+          <Link to="/dashboard/finance" className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 font-medium hover:border-emerald-500/50">
+            {user?.role === 'STUDENT' || user?.role === 'PARENT' ? 'Fee Balance & Pay' : 'Fees & Reminders'}
+          </Link>
+          <Link to="/dashboard/ops" className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 font-medium hover:border-emerald-500/50">
+            Chats & Meetings
+          </Link>
+        </div>
+      </div>
+
+      <DedicatedRolePortals user={user} />
+
       <div className="flex items-center justify-between">
         <p className="text-xs text-slate-500 dark:text-slate-400">
           Real PostgreSQL aggregated statistics (zero hardcoded metrics).
