@@ -11,11 +11,17 @@ export const MigrationWizardPanel: React.FC = () => {
 
   const loadJobs = async () => {
     const res = await apiClient.get('/enterprise/migration/jobs').catch(() => ({ data: [] }));
-    setJobs(res.data || []);
+    return res.data || [];
   };
 
   useEffect(() => {
-    loadJobs();
+    let active = true;
+    loadJobs().then((data) => {
+      if (active) setJobs(data);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const runPreview = async () => {

@@ -1941,3 +1941,94 @@ model DataSubjectRequest {
   @@index([tenantId, status])
   @@map("data_subject_requests")
 }
+
+model FeeReminderRule {
+  id            String   @id @default(uuid())
+  tenantId      String
+  institutionId String
+  name          String
+  triggerType   String   // BEFORE_DUE, ON_DUE, AFTER_DUE
+  daysOffset    Int      @default(0)
+  channels      String[] // IN_APP, EMAIL, SMS, WHATSAPP, PUSH
+  templateText  String   @db.Text
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  @@index([tenantId, institutionId])
+  @@map("fee_reminder_rules")
+}
+
+model FeeReminderLog {
+  id             String   @id @default(uuid())
+  tenantId       String
+  institutionId  String
+  studentId      String
+  feeStructureId String
+  ruleId         String?
+  channel        String
+  status         String   // DELIVERED, BLOCKED_CREDENTIALS, SKIPPED_PAID
+  sentDateKey    String
+  createdAt      DateTime @default(now())
+
+  @@unique([studentId, feeStructureId, channel, sentDateKey])
+  @@index([tenantId, createdAt])
+  @@map("fee_reminder_logs")
+}
+
+model ChatRoom {
+  id            String   @id @default(uuid())
+  tenantId      String
+  institutionId String
+  roomType      String   // CLASSROOM, SUBJECT, PARENT_TEACHER, PARENT_GROUP, STAFF_GROUP, DEPARTMENT, SUPPORT
+  name          String
+  classId       String?
+  sectionId     String?
+  subjectId     String?
+  isLocked      Boolean  @default(false)
+  isArchived    Boolean  @default(false)
+  createdById   String
+  createdAt     DateTime @default(now())
+
+  @@index([tenantId, roomType])
+  @@map("chat_rooms")
+}
+
+model ChatMessage {
+  id               String   @id @default(uuid())
+  roomId           String
+  tenantId         String
+  senderId         String
+  senderRole       String
+  content          String   @db.Text
+  attachmentUrl    String?
+  replyToId        String?
+  readByUserIds    String[] @default([])
+  isPinned         Boolean  @default(false)
+  reportedCount    Int      @default(0)
+  moderationStatus String   @default("ACTIVE") // ACTIVE, FLAGGED, REMOVED
+  createdAt        DateTime @default(now())
+
+  @@index([roomId, createdAt])
+  @@index([tenantId])
+  @@map("chat_messages")
+}
+
+model MeetingAppointment {
+  id               String   @id @default(uuid())
+  tenantId         String
+  institutionId    String
+  meetingType      String   // PTM, PRINCIPAL_PARENT, STAFF, DEPARTMENT, MANAGEMENT, COUNSELING
+  title            String
+  organizerId      String
+  participantIds   String[]
+  scheduledAt      DateTime
+  mode             String   @default("IN_PERSON") // IN_PERSON, GOOGLE_MEET, MS_TEAMS, ZOOM
+  meetingLink      String?
+  status           String   @default("REQUESTED") // REQUESTED, APPROVED, RESCHEDULED, CANCELLED, COMPLETED
+  confidentialNote String?  @db.Text
+  followUpAction   String?  @db.Text
+  createdAt        DateTime @default(now())
+
+  @@index([tenantId, scheduledAt])
+  @@map("meeting_appointments")
+}

@@ -1,9 +1,10 @@
 import fs from 'fs';
+import path from 'path';
 import crypto from 'crypto';
 import net from 'net';
 
 const ENV = {};
-for (const l of fs.readFileSync('E:/school/.env', 'utf8').split(/\r?\n/)) {
+for (const l of fs.readFileSync(path.resolve('.env'), 'utf8').split(/\r?\n/)) {
   const i = l.indexOf('=');
   if (i > 0) ENV[l.slice(0, i).trim()] = l.slice(i + 1).trim().replace(/^["']|["']$/g, '');
 }

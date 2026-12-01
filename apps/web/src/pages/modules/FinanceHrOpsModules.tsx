@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient } from '../../api/client';
 import { LiveCommGpsPanel } from './V4EnterpriseModules';
+import { V6OperationsPanels } from './V6OperationsPanels';
 
 export const FinanceAccountingPanel: React.FC = () => {
   const [structures, setStructures] = useState<any[]>([]);
@@ -254,6 +255,7 @@ export const CampusOperationsPanel: React.FC = () => {
         <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50"><p className="text-slate-400">Inventory Items</p><p className="text-lg font-bold">{inventory.items?.length || 0}</p></div>
         <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50"><p className="text-slate-400">Clinic / Visitors</p><p className="text-lg font-bold">{(safety.clinicRecords?.length || 0) + (safety.visitorPasses?.length || 0)}</p></div>
       </div>
+      <V6OperationsPanels />
     </div>
   );
 };

@@ -18,6 +18,7 @@ import { EnterpriseModule } from './modules/enterprise/enterprise.module';
 import { SuperAdminModule } from './modules/super-admin/super-admin.module';
 import { PublicPortalModule } from './modules/public-portal/public-portal.module';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
+import { V6OperationsModule } from './modules/v6-operations/v6-operations.module';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { IntegrationsModule } from './modules/integrations/integrations.module';
     SuperAdminModule,
     PublicPortalModule,
     IntegrationsModule,
+    V6OperationsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

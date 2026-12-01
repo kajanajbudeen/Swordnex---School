@@ -27,7 +27,8 @@ DECLARE
     'question_bank_items', 'ptm_schedules', 'scholarships', 'approval_requests',
     'calendar_events', 'saas_invoices', 'external_integrations',
     'privacy_consents', 'data_subject_requests',
-    'invitation_tokens', 'tenant_subscriptions', 'custom_domains'
+    'invitation_tokens', 'tenant_subscriptions', 'custom_domains',
+    'fee_reminder_rules', 'fee_reminder_logs', 'chat_rooms', 'chat_messages', 'meeting_appointments'
   ];
   nullable_tenant_tables text[] := ARRAY[
     'users', 'roles', 'feature_flags', 'audit_logs', 'incident_reports'
