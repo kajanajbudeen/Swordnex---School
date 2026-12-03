@@ -447,4 +447,111 @@ export class V6OperationsService implements OnModuleInit, OnModuleDestroy {
       },
     });
   }
+
+  // ---- 5. Biometric Attendance Integration (ZKTeco ADMS / RFID / Face) ----
+  async registerBiometricDevice(user: any, dto: { institutionId?: string; serialNumber: string; deviceType?: string; location?: string }) {
+    const institutionId = this.resolveInstitutionId(user, dto.institutionId);
+    return this.prisma.biometricDevice.create({
+      data: {
+        tenantId: user.tenantId,
+        institutionId,
+        serialNumber: dto.serialNumber,
+        deviceType: dto.deviceType || 'ZKTECO_ADMS',
+        location: dto.location || 'Main Gate',
+      },
+    });
+  }
+
+  async listBiometricDevices(user: any) {
+    return this.prisma.biometricDevice.findMany({ where: { tenantId: user.tenantId }, orderBy: { createdAt: 'desc' } });
+  }
+
+  async biometricHeartbeat(user: any, dto: { serialNumber: string; status?: string }) {
+    const device = await this.prisma.biometricDevice.findUnique({ where: { serialNumber: dto.serialNumber } });
+    if (!device || device.tenantId !== user.tenantId) throw new NotFoundException('Biometric device not found in tenant');
+    return this.prisma.biometricDevice.update({
+      where: { id: device.id },
+      data: { status: dto.status || 'ONLINE', lastSyncAt: new Date() },
+    });
+  }
+
+  async ingestBiometricPunch(user: any, dto: { serialNumber: string; personRef: string; punchTime?: string; punchType?: string }) {
+    const device = await this.prisma.biometricDevice.findUnique({ where: { serialNumber: dto.serialNumber } });
+    if (!device || device.tenantId !== user.tenantId) throw new NotFoundException('Biometric device not found');
+    const punchAt = dto.punchTime ? new Date(dto.punchTime) : new Date();
+
+    const existing = await this.prisma.biometricSyncLog.findFirst({
+      where: { deviceId: device.id, personRef: dto.personRef, punchTime: punchAt },
+    });
+    if (existing) return { success: true, duplicateIgnored: true, log: existing };
+
+    const log = await this.prisma.biometricSyncLog.create({
+      data: {
+        tenantId: user.tenantId,
+        deviceId: device.id,
+        personRef: dto.personRef,
+        punchTime: punchAt,
+        punchType: dto.punchType || 'CHECK_IN',
+      },
+    });
+    await this.prisma.biometricDevice.update({ where: { id: device.id }, data: { lastSyncAt: new Date() } });
+    this.realtime.emitToTenant(user.tenantId, 'attendance.biometric', { serialNumber: device.serialNumber, personRef: dto.personRef, punchAt });
+    return { success: true, duplicateIgnored: false, log };
+  }
+
+  // ---- 6. Live Online Classroom ----
+  async createOnlineClass(user: any, dto: { institutionId?: string; title: string; classId?: string; provider?: string; meetingUrl: string; scheduledAt: string; recordingConsent?: boolean }) {
+    const institutionId = this.resolveInstitutionId(user, dto.institutionId);
+    return this.prisma.onlineClassSession.create({
+      data: {
+        tenantId: user.tenantId,
+        institutionId,
+        title: dto.title,
+        classId: dto.classId || null,
+        teacherId: user.id,
+        provider: dto.provider || 'JITSI_MEET',
+        meetingUrl: dto.meetingUrl,
+        scheduledAt: new Date(dto.scheduledAt),
+        recordingConsent: Boolean(dto.recordingConsent),
+      },
+    });
+  }
+
+  async listOnlineClasses(user: any) {
+    return this.prisma.onlineClassSession.findMany({ where: { tenantId: user.tenantId }, orderBy: { scheduledAt: 'asc' } });
+  }
+
+  async joinOnlineClass(user: any, id: string) {
+    const session = await this.prisma.onlineClassSession.findUnique({ where: { id } });
+    if (!session || session.tenantId !== user.tenantId) throw new NotFoundException('Online class not found');
+    if (!session.attendeeIds.includes(user.id)) {
+      await this.prisma.onlineClassSession.update({ where: { id }, data: { attendeeIds: { push: user.id } } });
+    }
+    return { success: true, meetingUrl: session.meetingUrl, recordingConsent: session.recordingConsent };
+  }
+
+  // ---- 7. Hostel Leave & Gate Pass ----
+  async createHostelLeave(user: any, dto: { studentId: string; leaveType?: string; fromDate: string; toDate: string }) {
+    return this.prisma.hostelLeaveLog.create({
+      data: {
+        tenantId: user.tenantId,
+        studentId: dto.studentId,
+        leaveType: dto.leaveType || 'HOME_VISIT',
+        fromDate: new Date(dto.fromDate),
+        toDate: new Date(dto.toDate),
+      },
+    });
+  }
+
+  async listHostelLeaves(user: any) {
+    return this.prisma.hostelLeaveLog.findMany({ where: { tenantId: user.tenantId }, orderBy: { createdAt: 'desc' } });
+  }
+
+  async approveHostelLeave(user: any, id: string, status: 'APPROVED' | 'REJECTED') {
+    const leave = await this.prisma.hostelLeaveLog.findUnique({ where: { id } });
+    if (!leave || leave.tenantId !== user.tenantId) throw new NotFoundException('Hostel leave not found');
+    const updated = await this.prisma.hostelLeaveLog.update({ where: { id }, data: { status } });
+    this.realtime.emitToTenant(user.tenantId, 'notification.dispatched', { type: 'HOSTEL_LEAVE', studentId: leave.studentId, status });
+    return updated;
+  }
 }

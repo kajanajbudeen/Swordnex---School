@@ -1,6 +1,40 @@
-export type Locale = 'en' | 'ta';
+export type Locale = string;
 
-export const TRANSLATIONS: Record<Locale, Record<string, string>> = {
+export const SUPPORTED_LANGUAGES = [
+  { code: 'en', label: 'English', rtl: false },
+  { code: 'ta', label: 'தமிழ் (Tamil)', rtl: false },
+  { code: 'ar', label: 'العربية (Arabic)', rtl: true },
+  { code: 'ur', label: 'اردو (Urdu)', rtl: true },
+  { code: 'hi', label: 'हिन्दी (Hindi)', rtl: false },
+  { code: 'te', label: 'తెలుగు (Telugu)', rtl: false },
+  { code: 'kn', label: 'ಕನ್ನಡ (Kannada)', rtl: false },
+  { code: 'ml', label: 'മലയാളം (Malayalam)', rtl: false },
+  { code: 'bn', label: 'বাংলা (Bengali)', rtl: false },
+  { code: 'mr', label: 'मराठी (Marathi)', rtl: false },
+  { code: 'gu', label: 'ગુજરાતી (Gujarati)', rtl: false },
+  { code: 'pa', label: 'ਪੰਜਾਬੀ (Punjabi)', rtl: false },
+  { code: 'es', label: 'Español', rtl: false },
+  { code: 'fr', label: 'Français', rtl: false },
+  { code: 'de', label: 'Deutsch', rtl: false },
+  { code: 'zh', label: '中文', rtl: false },
+  { code: 'ja', label: '日本語', rtl: false },
+  { code: 'ko', label: '한국어', rtl: false },
+  { code: 'pt', label: 'Português', rtl: false },
+  { code: 'ru', label: 'Русский', rtl: false },
+  { code: 'it', label: 'Italiano', rtl: false },
+  { code: 'nl', label: 'Nederlands', rtl: false },
+  { code: 'tr', label: 'Türkçe', rtl: false },
+  { code: 'vi', label: 'Tiếng Việt', rtl: false },
+  { code: 'th', label: 'ไทย', rtl: false },
+  { code: 'id', label: 'Bahasa Indonesia', rtl: false },
+  { code: 'ms', label: 'Bahasa Melayu', rtl: false },
+  { code: 'sw', label: 'Kiswahili', rtl: false },
+  { code: 'pl', label: 'Polski', rtl: false },
+  { code: 'uk', label: 'Українська', rtl: false },
+  { code: 'el', label: 'Ελληνικά', rtl: false },
+];
+
+export const TRANSLATIONS: Record<string, Record<string, string>> = {
   en: {
     brandSubtitle: 'Enterprise Multi-Tenant Campus ERP',
     signIn: 'Sign In',

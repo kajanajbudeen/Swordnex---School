@@ -2034,3 +2034,64 @@ model MeetingAppointment {
   @@index([tenantId, scheduledAt])
   @@map("meeting_appointments")
 }
+
+model BiometricDevice {
+  id           String    @id @default(uuid())
+  tenantId     String
+  institutionId String
+  serialNumber String    @unique
+  deviceType   String    @default("ZKTECO_ADMS") // ZKTECO_ADMS, FINGERPRINT, FACE, RFID
+  location     String?
+  status       String    @default("ONLINE")
+  lastSyncAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([tenantId])
+  @@map("biometric_devices")
+}
+
+model BiometricSyncLog {
+  id           String   @id @default(uuid())
+  tenantId     String
+  deviceId     String
+  personRef    String   // AdmissionNo or EmployeeId (never raw biometric template)
+  punchTime    DateTime
+  punchType    String   @default("CHECK_IN")
+  createdAt    DateTime @default(now())
+
+  @@unique([deviceId, personRef, punchTime])
+  @@index([tenantId, createdAt])
+  @@map("biometric_sync_logs")
+}
+
+model OnlineClassSession {
+  id               String   @id @default(uuid())
+  tenantId         String
+  institutionId    String
+  title            String
+  classId          String?
+  teacherId        String
+  provider         String   @default("JITSI_MEET") // JITSI_MEET, ZOOM, GOOGLE_MEET, MS_TEAMS
+  meetingUrl       String
+  scheduledAt      DateTime
+  recordingConsent Boolean  @default(false)
+  attendeeIds      String[] @default([])
+  createdAt        DateTime @default(now())
+
+  @@index([tenantId, scheduledAt])
+  @@map("online_class_sessions")
+}
+
+model HostelLeaveLog {
+  id         String   @id @default(uuid())
+  tenantId   String
+  studentId  String
+  leaveType  String   @default("HOME_VISIT") // HOME_VISIT, MEDICAL, OUTPASS
+  fromDate   DateTime
+  toDate     DateTime
+  status     String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId, studentId])
+  @@map("hostel_leave_logs")
+}

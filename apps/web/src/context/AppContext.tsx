@@ -51,6 +51,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setLocale = (loc: Locale) => {
     setLocaleState(loc);
     localStorage.setItem('swordnex_locale', loc);
+    if (typeof document !== 'undefined') {
+      document.documentElement.dir = loc === 'ar' || loc === 'ur' ? 'rtl' : 'ltr';
+      document.documentElement.lang = loc;
+    }
   };
 
   const setUser = (u: any) => {

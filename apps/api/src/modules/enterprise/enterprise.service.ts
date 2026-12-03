@@ -117,6 +117,26 @@ export class EnterpriseService {
     return { success: true, data: cert };
   }
 
+  async generateCertificatePdf(user: any, id: string) {
+    const cert = await this.prisma.certificateRecord.findUnique({
+      where: { id },
+      include: { student: true, institution: true },
+    });
+    if (!cert) throw new NotFoundException('Certificate not found');
+    if (user.role !== UserRole.SUPER_ADMIN && cert.tenantId !== user.tenantId) {
+      throw new ForbiddenException('Cross-tenant certificate access forbidden');
+    }
+    const certNo = (cert as any).certificateNo || cert.id;
+    const text = `SwordNex EduOS Official Certificate\\nType: ${cert.certificateType}\\nSerial: ${certNo}\\nStudent: ${cert.student?.firstName || ''} ${cert.student?.lastName || ''}\\nInstitution: ${cert.institution?.name || ''}\\nHash: ${cert.verificationHash}`;
+    const pdfContent = `%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >> endobj\n4 0 obj << /Length ${text.length + 40} >> stream\nBT /F1 12 Tf 50 720 Td (${text}) Tj ET\nendstream endobj\nxref\n0 5\n0000000000 65535 f \ntrailer << /Size 5 /Root 1 0 R >>\nstartxref\n0\n%%EOF`;
+    return {
+      success: true,
+      fileName: `${certNo}.pdf`,
+      mimeType: 'application/pdf',
+      contentBase64: Buffer.from(pdfContent, 'utf8').toString('base64'),
+    };
+  }
+
   async listDocuments(user: any) {
     const isSuperAdmin = user.role === UserRole.SUPER_ADMIN;
     return this.prisma.documentFile.findMany({

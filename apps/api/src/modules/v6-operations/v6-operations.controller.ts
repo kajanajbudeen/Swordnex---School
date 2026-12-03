@@ -121,4 +121,57 @@ export class V6OperationsController {
   updateMeetingStatus(@CurrentUser() user: any, @Param('id') id: string, @Body() body: any) {
     return this.service.updateMeetingStatus(user, id, body);
   }
+
+  @Get('biometric/devices')
+  listBiometricDevices(@CurrentUser() user: any) {
+    return this.service.listBiometricDevices(user);
+  }
+
+  @Post('biometric/devices')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.INSTITUTION_ADMIN, UserRole.PRINCIPAL)
+  registerBiometricDevice(@CurrentUser() user: any, @Body() body: any) {
+    return this.service.registerBiometricDevice(user, body);
+  }
+
+  @Post('biometric/adms/heartbeat')
+  biometricHeartbeat(@CurrentUser() user: any, @Body() body: any) {
+    return this.service.biometricHeartbeat(user, body);
+  }
+
+  @Post('biometric/adms/punch')
+  ingestBiometricPunch(@CurrentUser() user: any, @Body() body: any) {
+    return this.service.ingestBiometricPunch(user, body);
+  }
+
+  @Get('online-classes')
+  listOnlineClasses(@CurrentUser() user: any) {
+    return this.service.listOnlineClasses(user);
+  }
+
+  @Post('online-classes')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.INSTITUTION_ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.CLASS_TEACHER, UserRole.FACULTY)
+  createOnlineClass(@CurrentUser() user: any, @Body() body: any) {
+    return this.service.createOnlineClass(user, body);
+  }
+
+  @Post('online-classes/:id/join')
+  joinOnlineClass(@CurrentUser() user: any, @Param('id') id: string) {
+    return this.service.joinOnlineClass(user, id);
+  }
+
+  @Get('hostel/leaves')
+  listHostelLeaves(@CurrentUser() user: any) {
+    return this.service.listHostelLeaves(user);
+  }
+
+  @Post('hostel/leaves')
+  createHostelLeave(@CurrentUser() user: any, @Body() body: any) {
+    return this.service.createHostelLeave(user, body);
+  }
+
+  @Patch('hostel/leaves/:id/approve')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.INSTITUTION_ADMIN, UserRole.HOSTEL_WARDEN, UserRole.PRINCIPAL)
+  approveHostelLeave(@CurrentUser() user: any, @Param('id') id: string, @Body() body: { status: 'APPROVED' | 'REJECTED' }) {
+    return this.service.approveHostelLeave(user, id, body.status);
+  }
 }

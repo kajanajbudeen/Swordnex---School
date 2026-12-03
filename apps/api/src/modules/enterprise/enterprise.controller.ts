@@ -40,6 +40,13 @@ export class EnterpriseController {
     return this.service.issueCertificate(user, body);
   }
 
+  @Get('certificates/:id/pdf')
+  @UseGuards(JwtAuthGuard, TenantGuard)
+  @ApiBearerAuth()
+  downloadCertificatePdf(@CurrentUser() user: any, @Param('id') id: string) {
+    return this.service.generateCertificatePdf(user, id);
+  }
+
   @Get('documents')
   @UseGuards(JwtAuthGuard, TenantGuard)
   @ApiBearerAuth()
